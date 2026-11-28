@@ -10,7 +10,11 @@ from aiogram.types import CallbackQuery, Message
 
 from patternrequestbot.bot.config import Settings
 from patternrequestbot.bot.form import FIELDS, prompt
-from patternrequestbot.bot.keyboards import OPEN_FORM, request_keyboard, back_main_keyboard
+from patternrequestbot.bot.keyboards import (
+    OPEN_FORM,
+    back_main_keyboard,
+    request_keyboard,
+)
 from patternrequestbot.bot.services.delivery import deliver, render_request
 from patternrequestbot.bot.texts import main_menu_text, request_accept_text
 
@@ -24,7 +28,7 @@ class Request(StatesGroup):
     pending = State()
 
 
-@router.callback_query(F.data == 'start')
+@router.callback_query(F.data == "start")
 @router.message(CommandStart())
 async def start(event: Message | CallbackQuery):
     if isinstance(event, Message):
@@ -45,7 +49,9 @@ async def start(event: Message | CallbackQuery):
 async def open_form(message: Message, state: FSMContext):
     current = await state.get_state()
     if current == Request.pending.state:
-        await message.answer("Анкета заполнена. Повторить отправку: /retry. Отменить: /cancel.")
+        await message.answer(
+            "Анкета заполнена. Повторить отправку: /retry. Отменить: /cancel."
+        )
         return
     if current == Request.collecting.state:
         data = await state.get_data()
@@ -75,7 +81,10 @@ async def request_button(callback: CallbackQuery, state: FSMContext):
 async def cancel(message: Message, state: FSMContext):
     active = await state.get_state() is not None
     await state.clear()
-    await message.answer("Анкета отменена." if active else "Нет активной анкеты.", reply_markup=back_main_keyboard())
+    await message.answer(
+        "Анкета отменена." if active else "Нет активной анкеты.",
+        reply_markup=back_main_keyboard(),
+    )
 
 
 async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settings):
@@ -87,8 +96,10 @@ async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settin
         await deliver(bot, settings.admin_id, request_id, text)
     except TelegramAPIError as exc:
         logger.warning("Заявка %s: ошибка доставки %s", request_id, type(exc).__name__)
-        await message.answer("Не получилось подтвердить доставку. Ответы сохранены. "
-                             "Попробуйте позже: /retry. Отмена: /cancel.")
+        await message.answer(
+            "Не получилось подтвердить доставку. Ответы сохранены. "
+            "Попробуйте позже: /retry. Отмена: /cancel."
+        )
         return
 
     answers = data.get("answers")
@@ -97,13 +108,17 @@ async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settin
         form_data = {
             "request_id": request_id,
             "name": answers["name"],
-            "contact": answers['contact'],
+            "contact": answers["contact"],
             "message": answers["message"],
         }
     except KeyError:
-        await message.answer("Ошибка: попробуйте ещё раз", reply_markup=request_keyboard())
+        await message.answer(
+            "Ошибка: попробуйте ещё раз", reply_markup=request_keyboard()
+        )
     else:
-        await message.answer(request_accept_text.format_map(form_data), reply_markup=back_main_keyboard())
+        await message.answer(
+            request_accept_text.format_map(form_data), reply_markup=back_main_keyboard()
+        )
         await state.set_state(Request.pending)
 
 
@@ -112,7 +127,10 @@ async def retry(message: Message, state: FSMContext, bot: Bot, settings: Setting
     if await state.get_state() == Request.pending.state:
         await submit(message, state, bot, settings)
     else:
-        await message.answer("Нет заполненной заявки для повторной отправки.", reply_markup=back_main_keyboard())
+        await message.answer(
+            "Нет заполненной заявки для повторной отправки.",
+            reply_markup=back_main_keyboard(),
+        )
 
 
 @router.message(Request.collecting)
@@ -124,7 +142,9 @@ async def collect(message: Message, state: FSMContext, bot: Bot, settings: Setti
     if value == "/skip" and field.optional:
         value = None
     elif value.startswith("/") or not value or len(value) > field.limit:
-        await message.answer(f"Нужен текст от 1 до {field.limit} символов.\n{prompt(index)}")
+        await message.answer(
+            f"Нужен текст от 1 до {field.limit} символов.\n{prompt(index)}"
+        )
         return
     answers = {**data["answers"], field.key: value}
     await state.update_data(index=index + 1, answers=answers)

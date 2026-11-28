@@ -1,6 +1,10 @@
 from dataclasses import dataclass
 
-from patternrequestbot.bot.texts import get_name_text
+from patternrequestbot.bot.texts import (
+    get_contact_text,
+    get_message_text,
+    get_name_text,
+)
 
 
 @dataclass(frozen=True)
@@ -14,8 +18,8 @@ class Field:
 
 BASE_FIELDS = (
     Field("name", "Имя", get_name_text, 80),
-    Field("contact", "Контакт", "Как с вами связаться? Напишите телефон, почту или @username."),
-    Field("message", "Сообщение", "Кратко опишите, чем вам помочь.", 1000),
+    Field("contact", "Контакт", get_contact_text),
+    Field("message", "Сообщение", get_message_text, 1000),
 )
 
 # Замените примеры своими полями или оставьте пустой кортеж ().
