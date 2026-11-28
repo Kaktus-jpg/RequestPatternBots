@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from patternrequestbot.bot.texts import get_name_text
+
 
 @dataclass(frozen=True)
 class Field:
@@ -11,7 +13,7 @@ class Field:
 
 
 BASE_FIELDS = (
-    Field("name", "Имя", "Как к вам обращаться?", 80),
+    Field("name", "Имя", get_name_text, 80),
     Field("contact", "Контакт", "Как с вами связаться? Напишите телефон, почту или @username."),
     Field("message", "Сообщение", "Кратко опишите, чем вам помочь.", 1000),
 )
@@ -28,5 +30,5 @@ if len({field.key for field in FIELDS}) != len(FIELDS):
 
 def prompt(index: int) -> str:
     field = FIELDS[index]
-    hint = "\nЧтобы пропустить: /skip." if field.optional else ""
-    return f"{index + 1}/{len(FIELDS)}. {field.prompt}{hint}\nОтмена: /cancel."
+    hint = "\n\nЧтобы пропустить: /skip." if field.optional else ""
+    return f"{index + 1}/{len(FIELDS)}. {field.prompt}{hint}\n\nОтмена: /cancel."

@@ -8,10 +8,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
-from bot.config import Settings
-from bot.form import FIELDS, prompt
-from bot.keyboards import OPEN_FORM, request_keyboard, back_main_keyboard
-from bot.services.delivery import deliver, render_request
+from patternrequestbot.bot.config import Settings
+from patternrequestbot.bot.form import FIELDS, prompt
+from patternrequestbot.bot.keyboards import OPEN_FORM, request_keyboard, back_main_keyboard
+from patternrequestbot.bot.services.delivery import deliver, render_request
+from patternrequestbot.bot.texts import main_menu_text, request_accept_text
 
 logger = logging.getLogger(__name__)
 router = Router(name=__name__)
@@ -26,10 +27,9 @@ class Request(StatesGroup):
 @router.callback_query(F.data == 'start')
 @router.message(CommandStart())
 async def start(event: Message | CallbackQuery):
-    text = "Здравствуйте! Вам чем-нибудь помочь? Оставьте заявку кнопкой или командой /request.\nОтветы анкеты будут отправлены администратору. 😊"
     if isinstance(event, Message):
         await event.answer(
-            text=text,
+            text=main_menu_text,
             reply_markup=request_keyboard(),
         )
     elif isinstance(event, CallbackQuery):
@@ -37,7 +37,7 @@ async def start(event: Message | CallbackQuery):
         if isinstance(event.message, Message):
             await event.message.edit_reply_markup(reply_markup=None)
         await event.message.answer(
-            text=text,
+            text=main_menu_text,
             reply_markup=request_keyboard(),
         )
 
@@ -90,8 +90,21 @@ async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settin
         await message.answer("Не получилось подтвердить доставку. Ответы сохранены. "
                              "Попробуйте позже: /retry. Отмена: /cancel.")
         return
-    await state.clear()
-    await message.answer(f"Заявка #{request_id} отправлена администратору. Спасибо! 💫", reply_markup=back_main_keyboard())
+
+    answers = data.get("answers")
+
+    try:
+        form_data = {
+            "request_id": request_id,
+            "name": answers["name"],
+            "contact": answers['contact'],
+            "message": answers["message"],
+        }
+    except KeyError:
+        await message.answer("Ошибка: попробуйте ещё раз", reply_markup=request_keyboard())
+    else:
+        await message.answer(request_accept_text.format_map(form_data), reply_markup=back_main_keyboard())
+        await state.set_state(Request.pending)
 
 
 @router.message(Command("retry"))

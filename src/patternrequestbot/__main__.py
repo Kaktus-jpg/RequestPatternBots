@@ -5,8 +5,8 @@ from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from aiogram.types import BotCommand
 
-from bot.config import Settings
-from bot.handlers.requests import router
+from patternrequestbot.bot.config import Settings
+from patternrequestbot.bot.handlers.requests import router
 
 
 async def main():
