@@ -16,13 +16,16 @@ request_accept_text = (
     "💬 Сообщение к заказу: {message}"
 )
 
+request_btn_text = "Оставить заявку ✏"
+
+back_main_btn_text = "В главное меню ↩️"
+
+##################### Standard edit
+
 cancel_text = "Отмена: /cancel."
 
 skip_text = "Чтобы пропустить: /skip."
 
-request_btn_text = "Оставить заявку ✏"
-
-back_main_btn_text = "В главное меню ↩️"
 
 questionnaire_is_field_text = (
     "Анкета заполнена\n\nПовторить отправку: /retry\nОтменить: /cancel"
