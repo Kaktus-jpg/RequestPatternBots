@@ -232,12 +232,14 @@ source = { editable = "." }
 dependencies = [
     { name = "aiogram" },
     { name = "dotenv" },
+    { name = "python-dotenv" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "aiogram", specifier = ">=3.34.0" },
     { name = "dotenv", specifier = ">=0.9.9" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 
 [[package]]

@@ -16,7 +16,18 @@ from patternrequestbot.bot.keyboards import (
     request_keyboard,
 )
 from patternrequestbot.bot.services.delivery import deliver, render_request
-from patternrequestbot.bot.texts import main_menu_text, request_accept_text
+from patternrequestbot.bot.texts import (
+    main_menu_text,
+    no_active_questionnaire_text,
+    no_active_request_to_retry_text,
+    pending_msg_text,
+    questionnaire_is_canceled_text,
+    questionnaire_is_field_text,
+    questionnaire_key_error_text,
+    questionnaire_send_error_text,
+    request_accept_text,
+    write_msg_text,
+)
 
 logger = logging.getLogger(__name__)
 router = Router(name=__name__)
@@ -49,9 +60,7 @@ async def start(event: Message | CallbackQuery):
 async def open_form(message: Message, state: FSMContext):
     current = await state.get_state()
     if current == Request.pending.state:
-        await message.answer(
-            "Анкета заполнена. Повторить отправку: /retry. Отменить: /cancel."
-        )
+        await message.answer(questionnaire_is_field_text)
         return
     if current == Request.collecting.state:
         data = await state.get_data()
@@ -82,8 +91,8 @@ async def cancel(message: Message, state: FSMContext):
     active = await state.get_state() is not None
     await state.clear()
     await message.answer(
-        "Анкета отменена." if active else "Нет активной анкеты.",
-        reply_markup=back_main_keyboard(),
+        questionnaire_is_canceled_text if active else no_active_questionnaire_text,
+        reply_markup=request_keyboard(),
     )
 
 
@@ -96,10 +105,7 @@ async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settin
         await deliver(bot, settings.admin_id, request_id, text)
     except TelegramAPIError as exc:
         logger.warning("Заявка %s: ошибка доставки %s", request_id, type(exc).__name__)
-        await message.answer(
-            "Не получилось подтвердить доставку. Ответы сохранены. "
-            "Попробуйте позже: /retry. Отмена: /cancel."
-        )
+        await message.answer(questionnaire_send_error_text)
         return
 
     answers = data.get("answers")
@@ -113,7 +119,7 @@ async def submit(message: Message, state: FSMContext, bot: Bot, settings: Settin
         }
     except KeyError:
         await message.answer(
-            "Ошибка: попробуйте ещё раз", reply_markup=request_keyboard()
+            questionnaire_key_error_text, reply_markup=request_keyboard()
         )
     else:
         await message.answer(
@@ -128,7 +134,7 @@ async def retry(message: Message, state: FSMContext, bot: Bot, settings: Setting
         await submit(message, state, bot, settings)
     else:
         await message.answer(
-            "Нет заполненной заявки для повторной отправки.",
+            no_active_request_to_retry_text,
             reply_markup=back_main_keyboard(),
         )
 
@@ -143,7 +149,7 @@ async def collect(message: Message, state: FSMContext, bot: Bot, settings: Setti
         value = None
     elif value.startswith("/") or not value or len(value) > field.limit:
         await message.answer(
-            f"Нужен текст от 1 до {field.limit} символов.\n{prompt(index)}"
+            write_msg_text.format(limit=field.limit, text=prompt(index))
         )
         return
     answers = {**data["answers"], field.key: value}
@@ -157,4 +163,4 @@ async def collect(message: Message, state: FSMContext, bot: Bot, settings: Setti
 
 @router.message(Request.pending)
 async def pending(message: Message):
-    await message.answer("Повторить отправку: /retry. Отменить: /cancel.")
+    await message.answer(pending_msg_text)

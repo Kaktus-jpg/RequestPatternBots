@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 
 from patternrequestbot.bot.texts import (
+    cancel_text,
     get_contact_text,
     get_message_text,
     get_name_text,
+    skip_text,
 )
 
 
@@ -34,5 +36,5 @@ if len({field.key for field in FIELDS}) != len(FIELDS):
 
 def prompt(index: int) -> str:
     field = FIELDS[index]
-    hint = "\n\nЧтобы пропустить: /skip." if field.optional else ""
-    return f"{index + 1}/{len(FIELDS)}. {field.prompt}{hint}\n\nОтмена: /cancel."
+    hint = f"\n\n{skip_text}" if field.optional else ""
+    return f"{index + 1}/{len(FIELDS)}. {field.prompt}{hint}\n\n{cancel_text}"
